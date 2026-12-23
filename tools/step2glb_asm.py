@@ -133,18 +133,28 @@ def main():
     src, dst = sys.argv[1], sys.argv[2]
     budget_mib = float(sys.argv[3]) if len(sys.argv) > 3 else 21.0
 
-    import cadquery as cq
     import numpy as np
     import trimesh
     from trimesh.visual.material import PBRMaterial
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopAbs import TopAbs_SOLID
+    from OCP.TopoDS import TopoDS
+    from OCP.GProp import GProp_GProps
+    from OCP.BRepGProp import BRepGProp
 
     print("读取 STEP + 颜色...")
     shape, step_colors = read_step_colors(src)
 
-    cq_shape = cq.Shape.cast(shape)
+    # 纯 OCP 计算每个 solid 体积（避免 cadquery/OCP 版本不兼容）
     solid_vol = {}
-    for s in cq_shape.Solids():
-        solid_vol[s.wrapped.__hash__()] = s.Volume()
+    sexp = TopExp_Explorer(shape, TopAbs_SOLID)
+    while sexp.More():
+        s = TopoDS.Solid_s(sexp.Current())
+        props = GProp_GProps()
+        BRepGProp.VolumeProperties_s(s, props)
+        solid_vol[s.__hash__()] = props.Mass()
+        sexp.Next()
+    print("  solid 数:", len(solid_vol))
 
     # 逐级放粗网格，直到体积进入预算（绝不减面，只降网格密度）
     TIERS = [(0.8, 0.45), (1.2, 0.55), (1.8, 0.70),

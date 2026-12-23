@@ -1,6 +1,22 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script>
+window.RAGA_TO_CDN = window.RAGA_TO_CDN || (function () {
+  var CDN = 'http://tqa982dlq.hd-bkt.clouddn.com/';
+  var DIRS = ['images/', 'files/', 'downloads/', 'models/'];
+  return function (url) {
+    if (!url) return url;
+    if (/^(https?:)?\/\//i.test(url) || /^(data:|blob:|javascript:|#)/i.test(url)) return url;
+    var u = url.replace(/^\.\//, '');
+    for (var i = 0; i < DIRS.length; i++) {
+      if (u.indexOf(DIRS[i]) === 0) return CDN + encodeURI(u);
+    }
+    return url;
+  };
+})();
+</script>
+<script src="js/cdn.js?v=20261220"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>三维模型预览 - 瑞基测控 RAGA</title>
@@ -352,6 +368,24 @@
       file,
       function (gltf) {
         model = gltf.scene;
+
+        var modelLower = (file || '').toLowerCase();
+        var rotX = 0, rotZ = 0;
+        // 手轮竖直朝前的型号：绕 X 轴 -90° 让手轮盘面朝上（各 -b4 版本已朝上，不转）
+        if ((modelLower.indexOf('rq06-b4') === -1 && modelLower.indexOf('rq06') !== -1) ||
+            modelLower.indexOf('rqml06') !== -1 ||
+            (modelLower.indexOf('rq03-b4') === -1 && modelLower.indexOf('rq03') !== -1) ||
+            modelLower.indexOf('ra13a-rgw4') !== -1 ||
+            modelLower.indexOf('rl150-zongzhuang') !== -1) {
+          rotX = -Math.PI / 2;
+        }
+        // RIB 减速箱型号：绕 X -90° 再绕 Z +90°，让减速箱朝下且手轮盘面朝前
+        if (modelLower.indexOf('ra90-rib10') !== -1) {
+          rotX = -Math.PI / 2;
+          rotZ = Math.PI / 2;
+        }
+        if (rotX) model.rotation.x = rotX;
+        if (rotZ) model.rotation.z = rotZ;
 
         // 保留 GLB 自带的分件颜色，仅为缺失材质的件补默认工程灰
         model.traverse(function (o) {

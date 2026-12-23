@@ -1,6 +1,22 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script>
+window.RAGA_TO_CDN = window.RAGA_TO_CDN || (function () {
+  var CDN = 'http://tqa982dlq.hd-bkt.clouddn.com/';
+  var DIRS = ['images/', 'files/', 'downloads/', 'models/'];
+  return function (url) {
+    if (!url) return url;
+    if (/^(https?:)?\/\//i.test(url) || /^(data:|blob:|javascript:|#)/i.test(url)) return url;
+    var u = url.replace(/^\.\//, '');
+    for (var i = 0; i < DIRS.length; i++) {
+      if (u.indexOf(DIRS[i]) === 0) return CDN + encodeURI(u);
+    }
+    return url;
+  };
+})();
+</script>
+<script src="js/cdn.js?v=20261220"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title data-i18n="meta.title_contact">联系我们 - 瑞基测控 RAGA</title>
@@ -311,7 +327,7 @@
   </button>
 </div>
 <script src="js/main.js"></script>
-<script src="js/i18n.js"></script>
+<script src="js/i18n.js?v=20261222"></script>
 <script src="js/i18n-main.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>

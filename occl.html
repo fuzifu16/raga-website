@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+<head>
+<script>
+window.RAGA_TO_CDN = window.RAGA_TO_CDN || (function () {
+  var CDN = 'http://tqa982dlq.hd-bkt.clouddn.com/';
+  var DIRS = ['images/', 'files/', 'downloads/', 'models/'];
+  return function (url) {
+    if (!url) return url;
+    if (/^(https?:)?\/\//i.test(url) || /^(data:|blob:|javascript:|#)/i.test(url)) return url;
+    var u = url.replace(/^\.\//, '');
+    for (var i = 0; i < DIRS.length; i++) {
+      if (u.indexOf(DIRS[i]) === 0) return CDN + encodeURI(u);
+    }
+    return url;
+  };
+})();
+</script>
+<script src="js/cdn.js?v=20261220"></script>
+<meta charset="utf-8">
+<title>occlusion scan</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}</style>
+</head>
+<body>
+<script src="js/vendor/three.min.js"></script>
+<script src="js/vendor/GLTFLoader.js"></script>
+<script src="js/vendor/DRACOLoader.js"></script>
+<script>
+(function () {
+  var QS = new URLSearchParams(location.search);
+  var FILE = QS.get('file');
+  var RES = parseInt(QS.get('res') || '512', 10);
+  var document_ = document;
+  var W = RES, H = RES;
+
+  var renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(1);
+  renderer.outputEncoding = THREE.LinearEncoding;
+  document_.body.appendChild(renderer.domElement);
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x000000);
+
+  var model = null, ids = [];
+
+  window.__occlDone = false;
+  window.__occlError = null;
+  window.__occlResult = null;
+
+  var loader = new THREE.GLTFLoader();
+  if (THREE.DRACOLoader) {
+    var dl = new THREE.DRACOLoader();
+    dl.setDecoderPath('js/vendor/draco/');
+    dl.setDecoderConfig({ type: 'wasm' });
+    loader.setDRACOLoader(dl);
+  }
+  loader.load(FILE, function (gltf) {
+    model = gltf.scene;
+    scene.add(model);
+    // 包围球
+    var box = new THREE.Box3().setFromObject(model);
+    var center = box.getCenter(new THREE.Vector3());
+    var sphere = box.getBoundingSphere(new THREE.Sphere());
+    model.position.sub(center); // 居中到原点
+    var R = sphere.radius;
+
+    // 收集 mesh 并赋 color-pick 材质（id 从 1 开始）
+    var meshes = [];
+    model.traverse(function (o) { if (o.isMesh) meshes.push(o); });
+    var pickScene = new THREE.Scene();
+    pickScene.background = new THREE.Color(0x000000);
+    var byId = {};
+    var idColor = function (id) {
+      return new THREE.Color(((id >> 16) & 0xFF) / 255, ((id >> 8) & 0xFF) / 255, (id & 0xFF) / 255);
+    };
+    meshes.forEach(function (m) {
+      // 用 mesh 自身名字（sN，与 _tmp_dbg.glb.ids.json 对齐），不依赖遍历顺序
+      var id = parseInt((m.name || '').replace(/^s/, ''), 10);
+      if (!id) return;
+      byId[id] = m.name;
+      m.userData.pickId = id;
+      ids.push(id);
+    });
+    // pick 场景直接用 model（同变换），换成 pick 材质
+    model.traverse(function (o) {
+      if (o.isMesh && o.userData.pickId) {
+        o.userData.origMat = o.material;
+        o.material = new THREE.MeshBasicMaterial({ color: idColor(o.userData.pickId), side: THREE.DoubleSide });
+      }
+    });
+    pickScene.add(model);
+
+    // 42 个均匀方向：二十面体细分一次的顶点
+    var geo = new THREE.IcosahedronGeometry(1, 1);
+    var dirs = [];
+    var seen = {};
+    var pos = geo.attributes.position;
+    for (var i = 0; i < pos.count; i++) {
+      var v = new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)).normalize();
+      var k = v.x.toFixed(3) + ',' + v.y.toFixed(3) + ',' + v.z.toFixed(3);
+      var kn = (-v.x).toFixed(3) + ',' + (-v.y).toFixed(3) + ',' + (-v.z).toFixed(3);
+      if (!seen[k] && !seen[kn]) { seen[k] = 1; dirs.push(v); }
+    }
+
+    var counts = {};
+    ids.forEach(function (id) { counts[id] = 0; });
+
+    var PERSP = QS.get('persp') === '1';
+    var cam, rt;
+    if (PERSP) {
+      // 透视相机：贴在外壳表面的零件在正交视图下被表面像素盖住，透视斜视角能扫到
+      cam = new THREE.PerspectiveCamera(45, 1, R * 0.1, R * 20);
+      cam.position.copy(dirs[0]).multiplyScalar(R * 4);
+    } else {
+      cam = new THREE.OrthographicCamera(-R * 1.05, R * 1.05, R * 1.05, -R * 1.05, R * 0.1, R * 20);
+    }
+    var buf = new Uint8Array(W * H * 4);
+    rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+
+    function scanDir(dir) {
+      cam.position.copy(dir).multiplyScalar(PERSP ? R * 4 : R * 5);
+      cam.lookAt(0, 0, 0);
+      cam.up.set(0, 1, 0);
+      if (Math.abs(dir.y) > 0.99) cam.up.set(1, 0, 0);
+      cam.updateProjectionMatrix();
+      renderer.setRenderTarget(null);
+      renderer.render(pickScene, cam);
+      var gl = renderer.getContext();
+      if (gl.isContextLost()) { window.__occlLost = (window.__occlLost || 0) + 1; return; }
+      gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+      var nonzero = 0;
+      for (var p = 0; p < W * H; p++) {
+        var r = buf[p * 4], g2 = buf[p * 4 + 1], b = buf[p * 4 + 2];
+        if (r | g2 | b) nonzero++;
+        var id = (r << 16) | (g2 << 8) | b;
+        if (id !== 0 && counts[id] !== undefined) counts[id]++;
+      }
+      if (!window.__occlDebugNonzero) {
+        window.__occlDebugNonzero = nonzero;
+        try { window.__occlDebug = renderer.domElement.toDataURL('image/png'); } catch (e) {}
+        window.__occlDbgInfo = JSON.stringify({ R: R, meshes: meshes.length, id0: ids[0], lost: !!gl.isContextLost() });
+      }
+    }
+
+    dirs.forEach(scanDir);
+
+    // 恢复原材质（避免后续导出污染）
+    model.traverse(function (o) { if (o.isMesh && o.userData.origMat) o.material = o.userData.origMat; });
+
+    window.__occlIds = byId;
+    window.__occlCounts = counts;
+    window.__occlDirCount = dirs.length;
+    window.__occlDone = true;
+  }, undefined, function (err) {
+    window.__occlError = (err && (err.message || err.toString())) || 'load error';
+    window.__occlDone = true;
+  });
+})();
+</script>
+</body>
+</html>

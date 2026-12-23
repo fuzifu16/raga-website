@@ -1,6 +1,23 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script src="js/cdn.js?v=20261220"></script>
+<script>
+/* 兜底：若浏览器缓存了失效的 cdn.js 或加载失败，这里内联同样的重写逻辑，保证预览页永远可用 */
+window.RAGA_TO_CDN = window.RAGA_TO_CDN || (function () {
+  var CDN = 'http://tqa982dlq.hd-bkt.clouddn.com/';
+  var DIRS = ['images/', 'files/', 'downloads/', 'models/'];
+  return function (url) {
+    if (!url) return url;
+    if (/^(https?:)?\/\//i.test(url) || /^(data:|blob:|javascript:|#)/i.test(url)) return url;
+    var u = url.replace(/^\.\//, '');
+    for (var i = 0; i < DIRS.length; i++) {
+      if (u.indexOf(DIRS[i]) === 0) return CDN + encodeURI(u);
+    }
+    return url;
+  };
+})();
+</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title data-i18n="meta.title_preview">文件预览 - 瑞基测控 RAGA</title>
@@ -586,6 +603,8 @@ body.pv-immersive .dwg-img { display: block; margin: auto; flex: 0 0 auto; }
     var name = '';
     if (s.indexOf('file=') !== -1) {
       file = decodeURIComponent(s.split('file=')[1].split('&')[0]);
+      // 静态资源走七牛 CDN（解决中文名乱码404 + 加速）
+      if (window.RAGA_TO_CDN) file = window.RAGA_TO_CDN(file);
     }
     if (s.indexOf('name=') !== -1) {
       name = decodeURIComponent(s.split('name=')[1].split('&')[0]);
@@ -625,6 +644,8 @@ body.pv-immersive .dwg-img { display: block; margin: auto; flex: 0 0 auto; }
     var origFileName = name || file;
     // DWG: pre-rendered CAD-style (black background) preview image
     var dwgPreviewSrc = null;
+    // PDF 异步加载中标记（防止语言切换重绘销毁 iframe）
+    var pdfPending = false;
 
     function updateFileName() {
       var displayName = translateFileName(origFileName);
@@ -645,9 +666,34 @@ body.pv-immersive .dwg-img { display: block; margin: auto; flex: 0 0 auto; }
 
       if (isPreviewable) {
         var iframe = document.getElementById('pdf-iframe');
-        iframe.src = file;
-        iframe.style.display = 'block';
-        document.querySelector('.preview-loading').style.display = 'none';
+        // 标记：PDF 正在加载。语言切换等重绘逻辑必须跳过，否则会把 iframe 销毁
+        pdfPending = true;
+        // 七牛测试域名对文件强制 Content-Disposition: attachment（浏览器会直接下载而不是内嵌显示）。
+        // 绕过方式：fetch 取回内容（七牛 CORS 全开），转成 blob: 地址后 iframe 内嵌显示，效果与原版一致。
+        var showPdf = function (src) {
+          var f = document.getElementById('pdf-iframe');
+          if (!f) return;
+          pdfPending = false;
+          f.src = src;
+          f.style.display = 'block';
+          var loading = document.querySelector('.preview-loading');
+          if (loading) loading.style.display = 'none';
+        };
+        var fallbackTimer = setTimeout(function () {
+          // fetch 迟迟不成功时，退回直接加载（保证不白屏）
+          if (pdfPending) showPdf(file);
+        }, 8000);
+        fetch(file, { method: 'GET' }).then(function (resp) {
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          return resp.blob();
+        }).then(function (blob) {
+          var pdfBlob = new Blob([blob], { type: 'application/pdf' });
+          clearTimeout(fallbackTimer);
+          showPdf(URL.createObjectURL(pdfBlob));
+        }).catch(function () {
+          clearTimeout(fallbackTimer);
+          showPdf(file);
+        });
       } else if (isVideo) {
         document.querySelector('.preview-loading').style.display = 'none';
         var frame = document.getElementById('preview-frame');
@@ -661,11 +707,13 @@ body.pv-immersive .dwg-img { display: block; margin: auto; flex: 0 0 auto; }
       } else if (isDwg) {
         document.querySelector('.preview-loading').style.display = 'none';
         var frame = document.getElementById('preview-frame');
-        var base = file.substring(file.lastIndexOf('/') + 1).replace(/\.dwg$/i, '');
-        dwgPreviewSrc = 'downloads/dwg-preview/' + encodeURIComponent(base) + '.png';
+        var base = decodeURIComponent(file.substring(file.lastIndexOf('/') + 1)).replace(/\.dwg$/i, '');
+        // 预览图走七牛 CDN（probe 是游离的 Image 对象，cdn.js 的 MutationObserver 管不到，必须显式重写）
+        var rawPreviewPath = 'downloads/dwg-preview/' + base + '.png';
+        dwgPreviewSrc = window.RAGA_TO_CDN ? window.RAGA_TO_CDN(rawPreviewPath) : ('downloads/dwg-preview/' + encodeURIComponent(base) + '.png');
         var probe = new Image();
         probe.onload = function() { renderDwgPreview(frame); };
-        probe.onerror = function() { dwgPreviewSrc = null; renderUnsupported(frame); };
+        probe.onerror = function(e) { dwgPreviewSrc = null; renderUnsupported(frame); };
         probe.src = dwgPreviewSrc;
       } else {
         // Non-PDF formats (DWG, 3D etc.): show download hint with i18n support
@@ -782,6 +830,8 @@ body.pv-immersive .dwg-img { display: block; margin: auto; flex: 0 0 auto; }
       var frame = document.getElementById('preview-frame');
       if (!frame) return;
       var iframe = document.getElementById('pdf-iframe');
+      // PDF 加载中或已加载 → 不要重绘（重绘会销毁 pdf-iframe）
+      if (pdfPending) return;
       // No iframe or no PDF loaded → showing unsupported message → re-render in new language
       if (!iframe || !iframe.src || iframe.style.display === 'none') {
         if (dwgPreviewSrc) { renderDwgPreview(frame); } else { renderUnsupported(frame); }

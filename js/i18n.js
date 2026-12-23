@@ -47,7 +47,7 @@ const i18nData = {
     "about.p2": "产品广泛应用于石油、电力、冶金、水处理等行业，远销国内外市场。",
     "about.stat1_num": "20+",
     "about.stat1_label": "年行业经验",
-    "about.stat2_num": "40,000",
+    "about.stat2_num": "50,000",
     "about.stat2_label": "年产能（台）",
     "about.stat3_num": "10+",
     "about.stat3_label": "产品系列",
@@ -306,7 +306,7 @@ const i18nData = {
     "about.p2": "Products are widely used in petroleum, power, metallurgy, water treatment industries, sold both domestically and internationally.",
     "about.stat1_num": "20+",
     "about.stat1_label": "Years Experience",
-    "about.stat2_num": "40,000",
+    "about.stat2_num": "50,000",
     "about.stat2_label": "Annual Capacity",
     "about.stat3_num": "10+",
     "about.stat3_label": "Product Series",
@@ -1043,7 +1043,7 @@ i18nData["zh-TW"]["about.production"] = "生產實力";
 i18nData["zh-TW"]["about.stat1_label"] = "年行業經驗";
 i18nData["zh-TW"]["about.stat1_num"] = "20+";
 i18nData["zh-TW"]["about.stat2_label"] = "年產能（臺）";
-i18nData["zh-TW"]["about.stat2_num"] = "40,000";
+i18nData["zh-TW"]["about.stat2_num"] = "50,000";
 i18nData["zh-TW"]["about.stat3_label"] = "產品系列";
 i18nData["zh-TW"]["about.stat3_num"] = "10+";
 i18nData["zh-TW"]["assembly.back"] = "← 返回首頁";
@@ -2173,7 +2173,7 @@ i18nData.ru = {
   "about.p2": "Продукция широко используется в нефтяной, электроэнергетической, металлургической, водообрабатывающей отраслях, продается на внутреннем и международном рынках.",
   "about.stat1_num": "20+",
   "about.stat1_label": "Лет опыта",
-  "about.stat2_num": "40,000",
+  "about.stat2_num": "50,000",
   "about.stat2_label": "Годовая мощность (шт)",
   "about.stat3_num": "10+",
   "about.stat3_label": "Серий продукции",

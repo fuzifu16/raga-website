@@ -8,6 +8,7 @@ window.RAGA_TO_CDN = window.RAGA_TO_CDN || (function () {
   return function (url) {
     if (!url) return url;
     if (/^(https?:)?\/\//i.test(url) || /^(data:|blob:|javascript:|#)/i.test(url)) return url;
+    if (location.protocol === 'https:') return url; /*HTTPS站(镜像pages.dev)用自身资源,防HTTP七牛被混合内容拦截*/
     var u = url.replace(/^\.\//, '');
     for (var i = 0; i < DIRS.length; i++) {
       if (u.indexOf(DIRS[i]) === 0) return CDN + encodeURI(u);
@@ -119,6 +120,14 @@ window.RAGA_TO_CDN = window.RAGA_TO_CDN || (function () {
   <div class="hero-video-triangle">
     <video src="http://tqa982dlq.hd-bkt.clouddn.com/raga-promo.mp4" autoplay muted loop playsinline></video>
   </div>
+  <script>
+    /* HTTPS 站点（镜像 pages.dev）下 HTTP 七牛视频会被浏览器拦截，改用站内视频副本 */
+    (function () {
+      if (location.protocol !== 'https:') return;
+      var v = document.querySelector('.hero-video-triangle video');
+      if (v) v.src = 'videos/raga-promo.mp4';
+    })();
+  </script>
   <div class="container">
     <div class="hero-content">
       <div class="tag" data-i18n="hero.tag">智能阀门执行机构</div>

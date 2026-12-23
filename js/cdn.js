@@ -18,6 +18,10 @@
     if (!url) return url;
     // 已经是绝对地址(http/https/协议相对)或 data/blob 的不动
     if (/^(https?:)?\/\//i.test(url) || /^(data:|blob:|javascript:|#)/i.test(url)) return url;
+    // HTTPS 站点（如 raga-website.pages.dev 镜像站）不重写：
+    // 七牛测试域名仅支持 HTTP，HTTPS 页面引用会被浏览器当混合内容拦截，
+    // 此时直接用站点自身资源（Pages 仓库内有全套静态文件，Cloudflare CDN 本身就快）
+    if (typeof location !== 'undefined' && location.protocol === 'https:') return url;
     // 去掉开头的 ./
     var u = url.replace(/^\.\//, '');
     for (var i = 0; i < DIRS.length; i++) {

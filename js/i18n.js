@@ -895,6 +895,8 @@ i18nData.en["quality.back"] = "← Back to Home";
 i18nData.en["quality.label"] = "Inspection Equipment";
 i18nData.en["quality.label_test"] = "Test Equipment";
 i18nData.en["quality.label_vibration"] = "Vibration Test";
+i18nData.en["quality.label_temp_humidity"] = "Temperature & Humidity Chamber";
+i18nData.en["quality.label_low_temp"] = "-50°C Low-Temperature Test";
 
 /* Section subtitles */
 i18nData.en["section.cases_subtitle"] = "Case Studies";
@@ -1002,6 +1004,8 @@ i18nData.zh["quality.back"] = "← 返回首页";
 i18nData.zh["quality.label"] = "检测设备";
 i18nData.zh["quality.label_test"] = "测试设备";
 i18nData.zh["quality.label_vibration"] = "震动测试";
+i18nData.zh["quality.label_temp_humidity"] = "恒温恒湿试验箱";
+i18nData.zh["quality.label_low_temp"] = "-50℃低温试验";
 i18nData.zh["section.cases_subtitle"] = "行业应用案例";
 i18nData.zh["section.contact_subtitle"] = "联系我们";
 i18nData.zh["downloads.subtitle"] = "资料下载";
@@ -1345,6 +1349,8 @@ i18nData["zh-TW"]["quality.desc"] = "專業質量檢測設備，確保每一臺�
 i18nData["zh-TW"]["quality.label"] = "檢測設備";
 i18nData["zh-TW"]["quality.label_test"] = "測試設備";
 i18nData["zh-TW"]["quality.label_vibration"] = "震動測試";
+i18nData["zh-TW"]["quality.label_temp_humidity"] = "恆溫恆濕試驗箱";
+i18nData["zh-TW"]["quality.label_low_temp"] = "-50℃低溫試驗";
 i18nData["zh-TW"]["quality.subtitle"] = "質量檢測設備";
 i18nData["zh-TW"]["quality.title"] = "質量檢測設備";
 i18nData["zh-TW"]["section.about_desc"] = "專注工業自動化領域，打造高品質智能執行機構";
@@ -2492,6 +2498,8 @@ i18nData.ru = {
   "quality.label": "Оборудование для контроля",
   "quality.label_test": "Испытательное оборудование",
   "quality.label_vibration": "Вибрационные испытания",
+  "quality.label_temp_humidity": "Климатическая камера",
+  "quality.label_low_temp": "Испытание при -50°C",
   "quality.back": "← Назад на главную",
 
   /* Meta titles */
